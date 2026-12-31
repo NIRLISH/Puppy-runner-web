@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Puppy Runner</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{background:linear-gradient(180deg,#0369a1,#f59e0b);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;color:#fff;overflow-x:hidden}
+  @media (orientation:landscape) and (max-height:500px){body{justify-content:flex-start;padding:6px}.wrap{max-width:640px}h1{font-size:20px}.top{margin-bottom:4px}button{padding:10px 16px;margin-top:8px}#home{top:34px;min-height:220px;padding:10px}#home .pup{font-size:42px}#home h2{font-size:28px}}
+  .wrap{width:100%;max-width:560px;position:relative}
+  #home{position:absolute;left:0;right:0;top:46px;height:calc(100% - 190px);min-height:300px;background:linear-gradient(180deg,rgba(2,132,199,.92),rgba(6,182,212,.88) 55%,rgba(253,230,138,.95));border:4px solid rgba(255,255,255,.8);border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5;box-shadow:0 18px 45px rgba(0,0,0,.35)}
+  #home .pup{font-size:76px;line-height:1;filter:drop-shadow(0 8px 12px rgba(0,0,0,.25))}
+  #home h2{font-size:38px;margin:8px 0 4px;text-shadow:0 3px 12px rgba(0,0,0,.3)}
+  #home p{color:#fff;font-size:16px;margin:0 0 12px}
+  #home .pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+  #home .pill{background:rgba(255,255,255,.9);color:#075985;font-weight:800;font-size:13px;padding:7px 11px;border-radius:999px}
+  #playBtn{width:auto;margin:0;padding:15px 42px;font-size:21px;border-radius:999px}
+  #homeBest{margin-top:12px;font-weight:800;color:#713f12}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  h1{font-size:26px;letter-spacing:.2px;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+  .badge{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:6px 10px;border-radius:999px;font-size:13px;font-weight:700}
+  canvas{display:block;background:linear-gradient(#38bdf8 0%,#bae6fd 55%,#fef3c7 55.2%,#fde68a 100%);border:4px solid rgba(255,255,255,.75);border-radius:24px;width:100%;touch-action:none;box-shadow:0 18px 45px rgba(0,0,0,.35)}
+  button{width:100%;margin-top:14px;background:linear-gradient(90deg,#f97316,#ec4899);color:#fff;border:none;border-radius:16px;padding:16px 20px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 10px 24px rgba(236,72,153,.35)}
+  button:active{transform:scale(.98)}
+  p{text-align:center;color:#e0e7ff;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>🐶 Puppy Runner 🏖️</h1><div class="badge" id="soundBtn">🔊 Sound</div></div>
+  <canvas id="c" width="560" height="360"></canvas>
+  <div id="home">
+    <div class="pup">🐶</div>
+    <h2>Puppy Runner</h2>
+    <p>Beach-la odalam! Coins collect pannunga 🏖️</p>
+    <div class="pills"><span class="pill">🎮 Levels</span><span class="pill">🔊 Sound</span><span class="pill">🪙 Coins</span><span class="pill">🦀 Crab</span></div>
+    <button id="playBtn">▶ Play</button>
+    <div id="homeBest"></div>
+  </div>
+  <button id="btn">▶ Start Game</button>
+  <button id="shareBtn" style="background:linear-gradient(90deg,#22c55e,#06b6d4)">📤 Share Score</button>
+  <p>Tap = Jump • Coins collect pannunga • Kallu avoid pannunga</p>
+</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),btn=document.getElementById('btn'),soundBtn=document.getElementById('soundBtn');
+let AC=null;const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};let muted=store.get('puppyMuted')==='1';
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
+function tone(f,d=.15,type='sine',v=.12,delay=0,slide=0){if(muted)return;audio();if(!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);}
+function sJump(){tone(420,.18,'sine',.12,0,380);}
+function sCoin(){tone(988,.1,'sine',.12);tone(1319,.16,'sine',.12,.07);}
+function sLevel(){[523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.13,i*.09));}
+function sOver(){[392,330,262,196].forEach((f,i)=>tone(f,.24,'triangle',.13,i*.14));}
+function sStart(){[523,659,784].forEach((f,i)=>tone(f,.14,'triangle',.11,i*.07));}
+soundBtn.textContent=muted?'🔇 Sound':'🔊 Sound';
+document.getElementById('shareBtn').addEventListener('click',async e=>{e.preventDefault();const text='🐶 Puppy Runner-la naan Level '+level+', Score '+score+', Coins '+coinsGot+' eduthen! Neenga beat panna mudiyuma? 🏖️';try{if(navigator.share){await navigator.share({title:'Puppy Runner',text});}else{window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');}}catch(err){}});
+soundBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;store.set('puppyMuted',muted?'1':'0');soundBtn.textContent=muted?'🔇 Sound':'🔊 Sound';if(!muted)sCoin();});
+const W=560,H=360,GROUND=306;
+let playing=false,over=false,score=0,coinsGot=0,level=1,banner=0,best=+(store.get('puppyBest')||0),speed=4.2,frame=0;
+let pup,coins,obs,particles;
+function reset(){pup={x:82,y:GROUND-46,vy:0,r:23,leg:0};coins=[];obs=[];particles=[];score=0;coinsGot=0;level=1;banner=0;speed=4.2;frame=0;over=false;}
+reset();
+document.getElementById('homeBest').textContent=best>0?('🏆 Best Score: '+best):'First game start pannunga!';
+function jump(){if(!playing||over){start();return;} if(pup.y>=GROUND-47){pup.vy=-13.5;sJump();}}
+function start(){document.getElementById('home').style.display='none';reset();playing=true;btn.textContent='🐾 Jump!';try{audio();sStart();}catch(e){}}
+const playBtn=document.getElementById('playBtn');
+['click','pointerdown','touchend'].forEach(ev=>playBtn.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();if(!playing)start();},{passive:false}));
+document.getElementById('home').addEventListener('pointerdown',e=>{if(e.target!==playBtn&&!playing)start();});
+btn.addEventListener('click',e=>{e.preventDefault();jump();});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump();}});
+function spawn(){
+  if(frame%Math.max(46,68-level*3)===0)coins.push({x:W+24,y:GROUND-48-Math.random()*105,r:12,spin:Math.random()*6});
+  if(frame%Math.max(74,112-level*6)===0&&frame>0)obs.push({x:W+24,w:30+Math.random()*16,h:34+Math.random()*24,type:Math.random()<.35?'tree':'rock'});
+}
+function hit(a,o){return a.x+a.r-7>o.x&&a.x-a.r+7<o.x+o.w&&a.y+a.r-5>GROUND-o.h+8&&a.y-a.r+7<GROUND;}
+function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r);x.fill();}
+function drawPuppy(){
+  const bob=playing&&pup.y>=GROUND-47?Math.sin(frame*.45)*2:0;
+  const px=pup.x,py=pup.y+bob;
+  x.save();x.translate(px,py);
+  // tail
+  x.strokeStyle='#f5deb3';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(-24,2);x.quadraticCurveTo(-38,-12,-34,-24+Math.sin(frame*.5)*4);x.stroke();
+  // legs
+  x.strokeStyle='#e7c48f';x.lineWidth=8;
+  const l=playing?Math.sin(frame*.55)*10:0;
+  [[-15,18,l],[12,18,-l]].forEach(([lx,ly,o])=>{x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+o,34);x.stroke();});
+  // body
+  x.fillStyle='#fff3d6';x.beginPath();x.ellipse(0,4,30,21,0,0,Math.PI*2);x.fill();
+  // head
+  x.beginPath();x.arc(27,-16,21,0,Math.PI*2);x.fill();
+  // ear
+  x.fillStyle='#d9a05b';x.beginPath();x.ellipse(17,-20,9,16,.45,0,Math.PI*2);x.fill();
+  // snout + nose + eye
+  x.fillStyle='#fffaf0';x.beginPath();x.ellipse(43,-10,12,9,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#222';x.beginPath();x.arc(52,-13,4,0,Math.PI*2);x.fill();x.beginPath();x.arc(32,-20,3.4,0,Math.PI*2);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(33,-21,1.2,0,Math.PI*2);x.fill();
+  // purple collar + gold tag
+  x.strokeStyle='#7c3aed';x.lineWidth=7;x.beginPath();x.arc(18,-8,17,.35,2.25);x.stroke();
+  x.fillStyle='#facc15';x.beginPath();x.arc(25,7,5,0,Math.PI*2);x.fill();
+  x.restore();
+}
+function draw(){
+  x.clearRect(0,0,W,H);
+  const palettes=[['#0284c7','#7dd3fc','#fef9c3'],['#082f49','#0369a1','#f97316'],['#052e16','#166534','#facc15'],['#3b0764','#9333ea','#06b6d4'],['#450a0a','#b91c1c','#f59e0b']];const pal=palettes[(level-1)%palettes.length];const sky=x.createLinearGradient(0,0,0,GROUND);sky.addColorStop(0,pal[0]);sky.addColorStop(.6,pal[1]);sky.addColorStop(1,pal[2]);x.fillStyle=sky;x.fillRect(0,0,W,GROUND);
+  // rainbow
+  const cols=['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#a855f7'];
+  cols.forEach((c,i)=>{x.strokeStyle=c;x.lineWidth=9;x.globalAlpha=.8;x.beginPath();x.arc(92,150,78-i*9,Math.PI,Math.PI*2);x.stroke();});x.globalAlpha=1;
+  // sun + clouds
+  x.font='46px serif';x.fillText('☀️',488,58);
+  x.font='36px serif';
+  for(let i=0;i<3;i++){const cx=((i*210-frame*(.35+i*.12))%(W+120)+W+120)%(W+120)-60;x.fillText('☁️',cx,58+i*28);}
+  // hills + trees
+  x.fillStyle='#67e8f9';x.beginPath();x.ellipse(90,GROUND+8,190,72,0,Math.PI,Math.PI*2);x.fill();
+  x.fillStyle='#22d3ee';x.beginPath();x.ellipse(430,GROUND+10,240,88,0,Math.PI,Math.PI*2);x.fill();
+  x.font='42px serif';
+  for(let i=0;i<5;i++){const tx=((i*145-frame*speed*.35)%(W+80)+W+80)%(W+80)-40;x.fillText('🌴',tx,GROUND-8);}
+  // ground path
+  x.fillStyle='#fde68a';x.fillRect(0,GROUND,W,H-GROUND);
+  x.fillStyle='#06b6d4';x.fillRect(0,GROUND+18,W,10);
+  x.font='18px serif';
+  for(let i=0;i<10;i++){const fx=((i*67-frame*speed)%(W+40)+W+40)%(W+40)-20;x.fillText(i%3?'🐚':'⭐',fx,GROUND+46);}
+  // coins
+  coins.forEach(c=>{const s=Math.abs(Math.cos(frame*.12+c.spin))*.75+.25;x.save();x.translate(c.x,c.y);x.scale(s,1);x.fillStyle='#facc15';x.strokeStyle='#ca8a04';x.lineWidth=3;x.beginPath();x.arc(0,0,13,0,Math.PI*2);x.fill();x.stroke();x.fillStyle='#854d0e';x.font='bold 15px sans-serif';x.textAlign='center';x.fillText('★',0,5);x.restore();});
+  x.textAlign='left';
+  // obstacles
+  obs.forEach(o=>{x.font=(o.h+18)+'px serif';x.fillText(o.type==='tree'?'🦀':'🪨',o.x-5,GROUND+7);});
+  drawPuppy();
+  // particles
+  particles.forEach(p=>{x.globalAlpha=Math.max(p.life,0);x.font='18px serif';x.fillText('✨',p.x,p.y);});x.globalAlpha=1;
+  // score pills
+  x.fillStyle='rgba(255,255,255,.88)';rr(14,14,132,38,19);rr(W-146,14,132,38,19);rr(W/2-62,14,124,38,19);
+  x.fillStyle='#312e81';x.font='bold 17px sans-serif';x.fillText('⭐ '+score,28,39);x.fillText('🪙 '+coinsGot+'  🏆 '+best,W-132,39);x.textAlign='center';x.fillText('LEVEL '+level,W/2,39);x.textAlign='left';
+  if(banner>0&&playing){x.fillStyle='rgba(236,72,153,.92)';rr(W/2-130,66,260,54,27);x.fillStyle='#fff';x.textAlign='center';x.font='bold 26px sans-serif';x.fillText('🎉 LEVEL '+level+'!',W/2,101);x.textAlign='left';}
+  if(!playing||over){
+    x.fillStyle='rgba(43,16,85,.58)';x.fillRect(0,0,W,H);
+    x.fillStyle='rgba(255,255,255,.95)';rr(105,88,350,172,26);
+    x.fillStyle='#075985';x.textAlign='center';x.font='bold 32px sans-serif';
+    x.fillText(over?'Game Over! 🐾':'Puppy Runner 🐶',W/2,140);
+    x.font='18px sans-serif';x.fillStyle='#0369a1';
+    x.fillText(over?('Level '+level+'  •  Score '+score+'  •  Coins '+coinsGot):'Beach-la odalam!',W/2,178);
+    x.fillText(over?'Play again tap pannunga':'Tap panna puppy jump pannum',W/2,208);
+    x.textAlign='left';
+  }
+}
+function tick(){
+  if(playing&&!over){
+    frame++;speed=Math.min(9.5,4.2+(level-1)*.75+frame/1600);if(banner>0)banner--;
+    pup.vy+=.68;pup.y+=pup.vy;
+    if(pup.y>GROUND-46){pup.y=GROUND-46;pup.vy=0;}
+    spawn();
+    coins.forEach(c=>c.x-=speed);obs.forEach(o=>o.x-=speed);
+    particles.forEach(p=>{p.x-=2;p.y-=1;p.life-=.04;});particles=particles.filter(p=>p.life>0);
+    coins=coins.filter(c=>{if(Math.hypot(c.x-pup.x,c.y-pup.y)<38){score+=10;coinsGot++;sCoin();particles.push({x:c.x,y:c.y,life:1});return false;}return c.x>-30;});
+    obs=obs.filter(o=>o.x>-55);
+    if(frame%18===0)score++;if(frame%26===0){const notes=[523,587,659,784,659,587];tone(notes[Math.floor(frame/26)%notes.length],.22,'triangle',.035);}const nl=1+Math.floor(score/150);if(nl>level){level=nl;banner=130;sLevel();for(let i=0;i<14;i++)particles.push({x:pup.x+Math.random()*90-20,y:pup.y-Math.random()*70,life:1});}
+    for(const o of obs){if(hit(pup,o)){over=true;playing=false;sOver();best=Math.max(best,score);store.set('puppyBest',best);btn.textContent='▶ Play Again';document.getElementById('homeBest').textContent='Score '+score+' • Level '+level+' • 🏆 Best '+best;setTimeout(()=>{if(over)document.getElementById('home').style.display='flex';},900);}}
+  }
+  draw();requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>
